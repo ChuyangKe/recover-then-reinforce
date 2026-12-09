@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recover, Then Reinforce (RTR)</title>
+  <meta name="description" content="RTR is a two-stage post-training framework that teaches a distilled, real-time video world model long-horizon interactions.">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Recover, Then Reinforce: Post-Training Distilled World Models for Long-Horizon Interaction">
+  <meta property="og:description" content="Two-stage post-training (recovery, then DAVPO reinforcement) for long-horizon interactions in distilled autoregressive video world models.">
+  <meta property="og:url" content="https://chuyangke.github.io/recover-then-reinforce/">
+  <meta property="og:image" content="https://chuyangke.github.io/recover-then-reinforce/static/img/teaser.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
+  <link rel="stylesheet" href="static/css/style.css">
+  <script defer src="static/js/main.js"></script>
+  <script defer src="static/js/figures.js"></script>
+  <script defer src="static/js/control.js"></script>
+</head>
+<body>
+
+<nav class="site-nav">
+  <div class="container">
+    <a href="#top" class="wordmark" title="Back to top">Recover, Then Reinforce</a>
+    <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+    <div class="site-nav-links" id="navLinks">
+      <a href="#method">Method</a>
+      <a href="#examples">Examples</a>
+      <a href="#deployment">Live deployment</a>
+      <a href="#bibtex">BibTeX</a>
+      <a class="site-nav-cta" data-link="arxiv" aria-disabled="true" title="Coming soon" target="_blank" rel="noopener">arXiv</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page-head container" id="top">
+
+  <header class="article-header">
+    <div class="article-header-main">
+      <div class="article-meta"><span>arXiv preprint</span><span class="dot" aria-hidden="true"></span><span>2026</span></div>
+      <h1 class="article-title">Recover, Then Reinforce:<br> Post-Training Distilled World Models for Long-Horizon Interaction</h1>
+      <p class="article-dek">A two-stage post-training framework that teaches a distilled, real-time video world model to carry interactions through long rollouts.</p>
+      <ul class="value-points" aria-label="What the paper delivers">
+        <li><span class="vp-label">Problem</span><span class="vp-text">Maintaining a generated world that responds coherently to user movements over long rollouts remains challenging, and distillation for real-time generation further reduces interaction success rates.</span></li>
+        <li><span class="vp-label">Method</span><span class="vp-text">RTR transfers weight updates obtained by fine-tuning the multi-step teacher without redistillation, followed by DAVPO which assigns credit to each chunk based on both its immediate and long-term effects.</span></li>
+        <li><span class="vp-label">Result</span><span class="vp-text">Our method reduces interaction trajectory error by 21–74% across multiple tasks while maintaining real-time performance.</span></li>
+      </ul>
+
+      <div class="authors" aria-label="Authors">
+        <span class="author"><a href="https://scholar.google.com/citations?user=ITt3x3MAAAAJ" target="_blank" rel="noopener">Chuyang Ke</a><sup>1</sup></span>
+        <span class="author"><a href="https://scholar.google.com/citations?user=SsrtfdAAAAAJ" target="_blank" rel="noopener">Nikhil Vemuri</a><sup>2*</sup></span>
+        <span class="author"><a href="https://scholar.google.com/citations?user=-lbCcCMAAAAJ" target="_blank" rel="noopener">Kuangxiao Gu</a><sup>1</sup></span>
+        <span class="author"><a href="https://gabrieleserussi.github.io/" target="_blank" rel="noopener">Gabriele Serussi</a><sup>1,3</sup></span>
+        <br class="author-break">
+        <span class="author"><a href="https://kfiraberman.github.io/" target="_blank" rel="noopener">Kfir Aberman</a><sup>4*</sup></span>
+        <span class="author"><a href="https://scholar.google.com/citations?user=x0sOqSEAAAAJ" target="_blank" rel="noopener">Noam Malali</a><sup>1</sup></span>
+        <span class="author"><a href="https://chaimbaskin.bgu.ac.il/" target="_blank" rel="noopener">Chaim Baskin</a><sup>1,3</sup></span>
+      </div>
+      <div class="affils">
+        <span class="affil"><sup>1</sup>Decart.ai</span>
+        <span class="affil"><sup>2</sup>Massachusetts Institute of Technology</span>
+        <span class="affil"><sup>3</sup>INSIGHT Lab, Ben-Gurion University of the Negev</span>
+        <span class="affil"><sup>4</sup>Google DeepMind</span>
+      </div>
+      <p class="affil-note">* Work done while at Decart.ai.</p>
+
+      <nav class="affil-logo-row" aria-label="Institutions of the authors">
+        <a class="logo-btn is-wordmark" href="https://decart.ai/" target="_blank" rel="noopener" title="Decart"><img src="static/img/logos/decart.svg" alt="Decart"></a>
+        <a class="logo-btn" href="https://www.mit.edu/" target="_blank" rel="noopener" title="Massachusetts Institute of Technology"><img src="static/img/logos/mit.svg" alt="MIT"></a>
+        <a class="logo-btn" href="https://www.bgu.ac.il/en/" target="_blank" rel="noopener" title="Ben-Gurion University of the Negev"><img src="static/img/logos/bgu.svg" alt="Ben-Gurion University of the Negev"></a>
+        <a class="logo-btn" href="https://insight.bgu.ac.il/" target="_blank" rel="noopener" title="INSIGHT Lab, Ben-Gurion University of the Negev"><img src="static/img/logos/insight-lab.png" alt="INSIGHT Lab"></a>
+        <a class="logo-btn" href="https://deepmind.google/" target="_blank" rel="noopener" title="Google DeepMind"><img src="static/img/logos/deepmind.svg" alt="Google DeepMind"></a>
+      </nav>
+
+      <div class="paper-links">
+        <a class="btn-pill is-primary" data-link="arxiv" aria-disabled="true" title="Coming soon" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-1.5z"/><path d="M8 7h6M8 11h6"/></svg>arXiv</a>
+        <a class="btn-pill" href="#bibtex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10M7 12h10M7 16h6"/><rect x="3.5" y="3.5" width="17" height="17" rx="3"/></svg>BibTeX</a>
+      </div>
+
+      <figure class="teaser-video">
+        <video src="assets/video/overview.mp4" poster="assets/video/poster.jpg" muted playsinline controls preload="metadata" aria-label="Overview of the paper: live implicit control, the base model's failure, the RTR framework and its two stages, and results."></video>
+      </figure>
+
+      <figure class="head-results" aria-label="Trajectory error on ball interaction, lower is better">
+        <div class="hr-panel">
+          <p class="hr-title">Methods</p>
+          <div class="vc" style="--max: 0.58; --base: 0.421">
+            <div class="vc-plot"><span class="vc-guide"></span>
+              <div class="vc-col" style="--v: 0.421" title="Baseline: 0.421 ± 0.047"><span class="vc-val">0.421</span><span class="vc-bar"></span></div>
+              <div class="vc-col" style="--v: 0.322" title="Reinforcement only: 0.322 ± 0.039"><span class="vc-bar"></span></div>
+              <div class="vc-col" style="--v: 0.201" title="SFT on baseline: 0.201 ± 0.032"><span class="vc-bar"></span></div>
+              <div class="vc-col" style="--v: 0.173" title="SFT redistillation: 0.173 ± 0.027"><span class="vc-bar"></span></div>
+              <div class="vc-col" style="--v: 0.16" title="AR-CoPO, temperature 1: 0.160 ± 0.020"><span class="vc-bar"></span></div>
+              <div class="vc-col" style="--v: 0.146" title="Recovery only: 0.146 ± 0.020"><span class="vc-bar"></span></div>
+              <div class="vc-col is-ours" style="--v: 0.111" title="RTR (ours): 0.111 ± 0.017"><span class="vc-delta">73.6% lower</span><span class="vc-arrow"></span><span class="vc-val">0.111</span><span class="vc-bar"></span></div>
+            </div>
+            <div class="vc-names"><span>Baseline</span><span>RL only</span><span>SFT</span><span>Redistill</span><span>AR-CoPO</span><span>Recovery</span><span class="is-ours">RTR</span></div>
+          </div>
+        </div>
+        <div class="hr-panel">
+          <p class="hr-title">Credit assignment</p>
+          <div class="vc" style="--max: 0.21; --base: 0.14">
+            <div class="vc-plot"><span class="vc-guide"></span>
+              <div class="vc-col" style="--v: 0.14" title="Training window only: 0.140"><span class="vc-val">0.140</span><span class="vc-bar"></span></div>
+              <div class="vc-col" style="--v: 0.135" title="AR-CoPO-style pivot: 0.135"><span class="vc-bar"></span></div>
+              <div class="vc-col" style="--v: 0.129" title="Short horizon only: 0.129"><span class="vc-bar"></span></div>
+              <div class="vc-col" style="--v: 0.129" title="Long horizon only: 0.129"><span class="vc-bar"></span></div>
+              <div class="vc-col is-ours" style="--v: 0.111" title="Both horizons, DAVPO (ours): 0.111"><span class="vc-delta">20.7% lower</span><span class="vc-arrow"></span><span class="vc-val">0.111</span><span class="vc-bar"></span></div>
+            </div>
+            <div class="vc-names"><span>Window</span><span>Pivot</span><span>Short</span><span>Long</span><span class="is-ours">DAVPO</span></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+
+  </header>
+</div>
+
+<div class="page-grid container">
+<main class="article-main">
+
+
+  <div class="article-body">
+
+    <section class="control" id="control">
+      <div class="demo-text">
+        <span class="eyebrow section-eyebrow">01 · How we control world models</span>
+        <h2>The user's motion is the control signal</h2>
+        <p>Most world models are driven by a small set of explicit actions, like movement keys in a game. A real-time video-to-video model has no action channel, so it must infer the user's actions from the live video and render their consequences.</p>
+      </div>
+
+      <figure class="control-fig" data-control aria-label="Animation: explicit control with predefined keys, and implicit control where the model infers a punch from the input video">
+        <div class="flow-row row-explicit">
+          <p class="row-label"><span class="row-tag">Explicit</span>Actions are specified through a small, predefined set of keys</p>
+          <div class="flow-grid">
+            <div class="fnode fnode-user"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="17" r="10"/><path d="M16 50c0-12 9-19 20-19s20 7 20 19"/><rect x="14" y="54" width="44" height="14" rx="3"/><path d="M20 61h4M28 61h4M36 61h4M44 61h8"/></svg><span>User</span></div>
+            <div class="flink"></div>
+            <div class="fnode fnode-input"><div class="keys"><kbd data-key="w">W</kbd><kbd data-key="a">A</kbd><kbd data-key="s">S</kbd><kbd data-key="d">D</kbd></div><span>Key press</span></div>
+            <div class="flink"></div>
+            <div class="fnode fnode-model"><strong>Model</strong><span>current frame + key</span></div>
+            <div class="flink"></div>
+            <div class="fnode fnode-output"><div class="cframe"><canvas data-game></canvas><span class="ctag">Generated response</span><span class="readout" data-readout></span></div></div>
+          </div>
+        </div>
+        <div class="flow-row row-implicit" data-breakdown="static/anim/control_punch.json">
+          <p class="row-label"><span class="row-tag is-new">Implicit</span>Actions are inferred directly from natural human motion</p>
+          <div class="flow-grid">
+            <div class="fnode fnode-user"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="17" r="10"/><path d="M16 50c0-12 9-19 20-19s20 7 20 19"/><rect x="18" y="54" width="30" height="16" rx="3"/><path d="M48 58l8-4v14l-8-4"/><circle cx="33" cy="62" r="4"/></svg><span>User</span></div>
+            <div class="flink"></div>
+            <div class="fnode fnode-input"><div class="cframe"><video src="static/anim/control_punch.mp4" poster="static/anim/control_punch.jpg" muted playsinline preload="auto"></video><canvas data-panel="0"></canvas><svg class="ov" viewBox="0 0 640 360" data-ov-in aria-hidden="true"></svg><span class="ctag">Input video</span></div></div>
+            <div class="flink"></div>
+            <div class="fnode fnode-model"><strong>Model</strong><span data-status>infer the action from pixels</span></div>
+            <div class="flink"></div>
+            <div class="fnode fnode-output"><div class="cframe"><canvas data-panel="2"></canvas><svg class="ov" viewBox="0 0 640 360" data-ov-out aria-hidden="true"></svg><span class="ctag is-post">Generated response</span></div></div>
+          </div>
+        </div>
+      </figure>
+    </section>
+
+    <section class="method" id="method">
+      <div class="demo-text">
+        <span class="eyebrow section-eyebrow">02 · Method</span>
+        <h2>Recover, then reinforce</h2>
+        <p>Reinforcement learning can only strengthen interactions the model already produces, and distillation makes them rare. RTR first brings them back within reach, then reinforces them on the model's own rollouts.</p>
+      </div>
+
+    <section class="anim-section" id="training">
+      <figure class="anim" data-anim="recovery" aria-label="Animation: recovery by task-vector transfer">
+        <div class="anim-stage train-stage">
+          <div class="train-models">
+            <div class="model-box" data-model="orig"><span class="model-name">Teacher</span><span class="model-sub">non-distilled, many-step</span></div>
+            <span class="model-arrow" aria-hidden="true"><span>distill</span> →</span>
+            <div class="model-box" data-model="rt"><span class="model-name">Generator</span><span class="model-sub">distilled, few-step</span><span class="model-flag">Updated</span></div>
+            <span class="adapter-chip">Task vector</span>
+          </div>
+          <div class="weights" data-weights aria-hidden="true"></div>
+          <svg class="train-scene" viewBox="0 0 700 370" aria-hidden="true">
+            <g class="scene-a">
+              <rect class="band" x="500" y="58" width="90" height="242" rx="6"></rect>
+              <text class="band-label" x="545" y="48" text-anchor="middle">successful interactions</text>
+              <path class="area-rt" data-area="rt"></path>
+              <path class="curve-orig" data-curve="orig"></path>
+              <path class="curve-rt" data-curve="rt"></path>
+              <line class="axis" x1="40" y1="300" x2="660" y2="300"></line>
+              <text class="axis-label" x="350" y="326" text-anchor="middle">possible interaction trajectories</text>
+              <text class="note-none" x="545" y="286" text-anchor="middle">almost none</text>
+              <g class="legend" transform="translate(40 26)">
+                <line class="curve-orig" x1="0" y1="0" x2="26" y2="0"></line><text x="34" y="4">Teacher</text>
+                <line class="curve-rt" x1="0" y1="22" x2="26" y2="22"></line><text x="34" y="26">Distilled generator</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <div class="anim-steps">
+          <p class="anim-group">Recovery</p>
+          <button type="button" class="anim-step"><span class="num">1</span><span class="title">Distillation drops rare interactions</span><span class="text">Distillation makes successful interactions so rare that reinforcement learning has nothing to reinforce.</span><span class="bar"></span></button>
+          <button type="button" class="anim-step"><span class="num">2</span><span class="title">Fine-tune the teacher</span><span class="text">Fine-tune the original many-step model, where successful interactions are still reachable.</span><span class="bar"></span></button>
+          <button type="button" class="anim-step"><span class="num">3</span><span class="title">Take the task vector</span><span class="text">The task vector is the weight change from fine-tuning.</span><span class="bar"></span></button>
+          <button type="button" class="anim-step"><span class="num">4</span><span class="title">Add it to the distilled weights</span><span class="text">Adding it to the distilled model brings successful interactions back.</span><span class="bar"></span></button>
+          <div class="anim-nav">
+            <button type="button" class="anim-arrow" data-prev aria-label="Previous step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <button type="button" class="anim-arrow" data-next aria-label="Next step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+        </div>
+      </figure>
+      <div class="demo-text anim-link">
+        <p>With successful interactions back within reach, DAVPO trains the recovered model on its own rollouts.</p>
+      </div>
+      <figure class="anim" data-anim="reinforce" aria-label="Animation: reinforcement with DAVPO on a group of rollouts">
+        <div class="anim-stage train-stage">
+          <svg class="train-scene davpo-scene" viewBox="0 0 700 312" aria-hidden="true"><g data-davpo></g></svg>
+        </div>
+        <div class="anim-steps">
+          <p class="anim-group">Reinforcement (DAVPO)</p>
+          <button type="button" class="anim-step"><span class="num">1</span><span class="title">Roll out and score a group</span><span class="text">Play out several continuations of the same clip and score every chunk.</span><span class="bar"></span></button>
+          <button type="button" class="anim-step"><span class="num">2</span><span class="title">Two horizons per chunk</span><span class="text">Credit each chunk in the training window for what happens right after it and for how the rollout ends.</span><span class="bar"></span></button>
+          <button type="button" class="anim-step"><span class="num">3</span><span class="title">Compare and update</span><span class="text">Chunks that beat the group average become more likely and the rest less likely; only the window is trained.</span><span class="bar"></span></button>
+          <div class="anim-nav">
+            <button type="button" class="anim-arrow" data-prev aria-label="Previous step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <button type="button" class="anim-arrow" data-next aria-label="Next step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+        </div>
+      </figure>
+    </section>
+    </section>
+
+    <section class="examples" id="examples">
+      <div class="demo-text">
+        <span class="eyebrow section-eyebrow">03 · Examples</span>
+      </div>
+
+      <section class="demo" id="ball">
+        <div class="demo-text">
+          <h3>Ball interaction</h3>
+          <p>A ball that exists only in the generated world has to leave the hand, follow the throw and land where the motion sends it.</p>
+        </div>
+        <div class="player" data-player>
+          <div class="player-head">
+            <p class="card-prompt" data-prompt></p>
+            <span class="player-count" data-count></span>
+          </div>
+          <div class="player-media">
+            <div class="player-stage">
+              <video muted loop playsinline preload="metadata"></video>
+              <div class="panel-tags" aria-hidden="true"><span>Input</span><span>Base model</span><span class="is-post">Ours</span></div>
+            </div>
+          </div>
+          <div class="segments segments-compact" role="group" aria-label="Choose which video to show" style="--seg: 2">
+            <button type="button" data-panel="0" aria-pressed="false">Input</button>
+            <button type="button" data-panel="1" aria-pressed="false">Base model</button>
+            <button type="button" data-panel="2" aria-pressed="true">Ours</button>
+          </div>
+          <div class="clip-rail" role="group" aria-label="Ball clips">
+<button class="clip" type="button" data-src="assets/examples/ball/clip_01/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a basketball to the person on the left."><img src="assets/examples/ball/clip_01/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/ball/clip_02/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a striped beach ball to the person."><img src="assets/examples/ball/clip_02/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/ball/clip_03/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a red rubber playground ball to the person."><img src="assets/examples/ball/clip_03/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/ball/clip_04/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a white-and-black soccer ball to the person."><img src="assets/examples/ball/clip_04/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/ball/clip_05/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a red rubber playground ball to the person."><img src="assets/examples/ball/clip_05/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/ball/clip_06/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a red rubber playground ball to the person on the left."><img src="assets/examples/ball/clip_06/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/ball/clip_07/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add an orange basketball to the person."><img src="assets/examples/ball/clip_07/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/ball/clip_08/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a yellow tennis ball to the person on the left."><img src="assets/examples/ball/clip_08/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/ball/clip_09/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a basketball to the person on the left."><img src="assets/examples/ball/clip_09/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/ball/clip_10/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a basketball to the person."><img src="assets/examples/ball/clip_10/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/ball/clip_11/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a white-and-black soccer ball to the person."><img src="assets/examples/ball/clip_11/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/ball/clip_12/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a blue rubber playground ball to the person on the left."><img src="assets/examples/ball/clip_12/poster.jpg" alt="" loading="lazy"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="demo" id="cat-following">
+        <div class="demo-text">
+          <h3>Cat following</h3>
+          <p>A generated cat has to follow the person as they walk, turn and stop, for the whole rollout.</p>
+        </div>
+        <div class="player" data-player>
+          <div class="player-head">
+            <p class="card-prompt" data-prompt></p>
+            <span class="player-count" data-count></span>
+          </div>
+          <div class="player-media">
+            <div class="player-stage">
+              <video muted loop playsinline preload="metadata"></video>
+              <div class="panel-tags" aria-hidden="true"><span>Input</span><span>Base model</span><span class="is-post">Ours</span></div>
+            </div>
+          </div>
+          <div class="segments segments-compact" role="group" aria-label="Choose which video to show" style="--seg: 2">
+            <button type="button" data-panel="0" aria-pressed="false">Input</button>
+            <button type="button" data-panel="1" aria-pressed="false">Base model</button>
+            <button type="button" data-panel="2" aria-pressed="true">Ours</button>
+          </div>
+          <div class="clip-rail" role="group" aria-label="Cat following clips">
+<button class="clip" type="button" data-src="assets/examples/cat-following/clip_01/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a grey British shorthair cat following the person."><img src="assets/examples/cat-following/clip_01/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/cat-following/clip_02/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a black cat following the person."><img src="assets/examples/cat-following/clip_02/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/cat-following/clip_03/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a grey British shorthair cat following the person."><img src="assets/examples/cat-following/clip_03/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/cat-following/clip_04/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a black cat following the person."><img src="assets/examples/cat-following/clip_04/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/cat-following/clip_05/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a black cat following the person."><img src="assets/examples/cat-following/clip_05/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/cat-following/clip_06/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a calico cat following the person."><img src="assets/examples/cat-following/clip_06/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/cat-following/clip_07/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a black cat following the person."><img src="assets/examples/cat-following/clip_07/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/cat-following/clip_08/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a grey British shorthair cat following the person."><img src="assets/examples/cat-following/clip_08/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/cat-following/clip_09/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a calico cat following the person."><img src="assets/examples/cat-following/clip_09/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/cat-following/clip_10/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a calico cat following the person."><img src="assets/examples/cat-following/clip_10/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/cat-following/clip_11/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a ginger tabby cat following the person."><img src="assets/examples/cat-following/clip_11/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/cat-following/clip_12/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a calico cat following the person."><img src="assets/examples/cat-following/clip_12/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/cat-following/clip_13/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a grey British shorthair cat following the person."><img src="assets/examples/cat-following/clip_13/poster.jpg" alt="" loading="lazy"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="demo" id="punching-bag">
+        <div class="demo-text">
+          <h3>Punching bag</h3>
+          <p>A generated bag has to swing in the direction of each punch and settle back between hits.</p>
+        </div>
+        <div class="player" data-player>
+          <div class="player-head">
+            <p class="card-prompt" data-prompt></p>
+            <span class="player-count" data-count></span>
+          </div>
+          <div class="player-media">
+            <div class="player-stage">
+              <video muted loop playsinline preload="metadata"></video>
+              <div class="panel-tags" aria-hidden="true"><span>Input</span><span>Base model</span><span class="is-post">Ours</span></div>
+            </div>
+          </div>
+          <div class="segments segments-compact" role="group" aria-label="Choose which video to show" style="--seg: 2">
+            <button type="button" data-panel="0" aria-pressed="false">Input</button>
+            <button type="button" data-panel="1" aria-pressed="false">Base model</button>
+            <button type="button" data-panel="2" aria-pressed="true">Ours</button>
+          </div>
+          <div class="clip-rail" role="group" aria-label="Punching bag clips">
+<button class="clip" type="button" data-src="assets/examples/punching-bag/clip_01/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a grey punching bag."><img src="assets/examples/punching-bag/clip_01/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/punching-bag/clip_02/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a red punching bag."><img src="assets/examples/punching-bag/clip_02/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/punching-bag/clip_03/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a brown punching bag."><img src="assets/examples/punching-bag/clip_03/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/punching-bag/clip_04/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a dark blue punching bag on the left."><img src="assets/examples/punching-bag/clip_04/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/punching-bag/clip_05/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a brown punching bag on the left."><img src="assets/examples/punching-bag/clip_05/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/punching-bag/clip_06/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a red punching bag."><img src="assets/examples/punching-bag/clip_06/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/punching-bag/clip_07/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a grey punching bag on the right."><img src="assets/examples/punching-bag/clip_07/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/punching-bag/clip_08/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a red punching bag on the left."><img src="assets/examples/punching-bag/clip_08/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/punching-bag/clip_09/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a dark blue punching bag on the left."><img src="assets/examples/punching-bag/clip_09/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/punching-bag/clip_10/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a black punching bag on the left."><img src="assets/examples/punching-bag/clip_10/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/punching-bag/clip_11/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a dark blue punching bag."><img src="assets/examples/punching-bag/clip_11/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/punching-bag/clip_12/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Add a black punching bag on the left."><img src="assets/examples/punching-bag/clip_12/poster.jpg" alt="" loading="lazy"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="demo" id="garment-zipping">
+        <div class="demo-text">
+          <h3>Garment zipping</h3>
+          <p>A generated garment's zipper has to follow the hand as the person zips up.</p>
+        </div>
+        <div class="player" data-player>
+          <div class="player-head">
+            <span class="player-count" data-count></span>
+          </div>
+          <div class="player-media">
+            <div class="player-stage">
+              <video muted loop playsinline preload="metadata"></video>
+              <div class="panel-tags" aria-hidden="true"><span>Input</span><span>Base model</span><span class="is-post">Ours</span></div>
+            </div>
+          </div>
+          <div class="segments segments-compact" role="group" aria-label="Choose which video to show" style="--seg: 2">
+            <button type="button" data-panel="0" aria-pressed="false">Input</button>
+            <button type="button" data-panel="1" aria-pressed="false">Base model</button>
+            <button type="button" data-panel="2" aria-pressed="true">Ours</button>
+          </div>
+          <div class="clip-rail is-tall" role="group" aria-label="Garment zipping clips">
+<button class="clip" type="button" data-src="assets/examples/garment-zipping/clip_01/compare.mp4" data-w="1080" data-h="640" data-orientation="portrait" data-prompt="Substitute the upper body garment with an open black quilted puffer jacket featuring a high stand collar and a full front zipper with red, white, and blue contrast zipper tape, on top of a white crew-neck t-shirt with a small red chest graphic."><img src="assets/examples/garment-zipping/clip_01/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/garment-zipping/clip_02/compare.mp4" data-w="1080" data-h="640" data-orientation="portrait" data-prompt="Substitute the upper body garment with an open dark olive-green quilted zip-up vest featuring a stand collar, front snap pockets, and an embroidered gold crest logo on the left chest, on top of a camel long-sleeve sweater layered over a white collared shirt."><img src="assets/examples/garment-zipping/clip_02/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/garment-zipping/clip_03/compare.mp4" data-w="1080" data-h="640" data-orientation="portrait" data-prompt="Substitute the upper body garment with an open beige zip-up bomber jacket featuring an all-over black abstract face and geometric line-art print with ribbed collar, cuffs, and hem, on top of a black fitted camisole top."><img src="assets/examples/garment-zipping/clip_03/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/garment-zipping/clip_04/compare.mp4" data-w="1080" data-h="640" data-orientation="portrait" data-prompt="Substitute the upper body garment with a closed light blue and white color-blocked zip-up hoodie featuring a black full front zipper, a hood, and a small green chest logo."><img src="assets/examples/garment-zipping/clip_04/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/garment-zipping/clip_05/compare.mp4" data-w="1080" data-h="640" data-orientation="portrait" data-prompt="Substitute the upper body garment with an open navy blue zip-up jacket featuring a stand collar, a full front zipper, and long fitted sleeves, on top of a black lace bra."><img src="assets/examples/garment-zipping/clip_05/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/garment-zipping/clip_06/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Substitute the upper body garment with a navy blue cotton zip-up hoodie featuring a drawstring hood, ribbed cuffs and hem, and a full front zipper, worn open on top of a light-colored crew-neck t-shirt."><img src="assets/examples/garment-zipping/clip_06/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/garment-zipping/clip_07/compare.mp4" data-w="1080" data-h="640" data-orientation="portrait" data-prompt="Substitute the upper body garment with an open black fitted mock-neck long-sleeve zip-up jacket, on top of a red-orange scoop-neck sports bra."><img src="assets/examples/garment-zipping/clip_07/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/garment-zipping/clip_08/compare.mp4" data-w="1920" data-h="360" data-orientation="landscape" data-prompt="Substitute the upper body garment with a black zip-up hooded jacket with long sleeves and ribbed hem, worn open, on top of a light scoop-neck tank top."><img src="assets/examples/garment-zipping/clip_08/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/garment-zipping/clip_09/compare.mp4" data-w="1080" data-h="640" data-orientation="portrait" data-prompt="Substitute the upper body garment with a fitted black long-sleeve zip-up athletic jacket featuring a high stand collar and a slim tailored silhouette, worn partially unzipped on top of a black top."><img src="assets/examples/garment-zipping/clip_09/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/garment-zipping/clip_10/compare.mp4" data-w="1080" data-h="640" data-orientation="portrait" data-prompt="Substitute the upper body garment with an open navy blue hooded zip-up windbreaker jacket featuring white triple stripes along the sleeves and a white Adidas logo on the chest, on top of a red crewneck sweatshirt."><img src="assets/examples/garment-zipping/clip_10/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/garment-zipping/clip_11/compare.mp4" data-w="1080" data-h="640" data-orientation="portrait" data-prompt="Substitute the upper body garment with a white ribbed-knit short-sleeve top featuring a spread collar, a two-way front zipper worn zipped up with a slight opening at the neckline, and a slim cropped fit."><img src="assets/examples/garment-zipping/clip_11/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/examples/garment-zipping/clip_12/compare.mp4" data-w="1080" data-h="640" data-orientation="portrait" data-prompt="Substitute the upper body garment with a navy blue zip-up hoodie featuring a cream sherpa-lined hood, hood drawstrings, ribbed cuffs and hem, and a small logo patch near the left hem, worn open on top of a dark graphic t-shirt."><img src="assets/examples/garment-zipping/clip_12/poster.jpg" alt="" loading="lazy"></button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="examples" id="deployment">
+      <div class="demo-text">
+        <span class="eyebrow section-eyebrow">04 · Live deployment</span>
+        <p>The post-trained models run live on a camera feed: the person in front of the camera is the input, and the model responds in real time.</p>
+      </div>
+
+      <section class="demo" id="live-ball">
+        <div class="demo-text">
+          <h3>Ball interaction</h3>
+        </div>
+        <div class="player" data-player data-panels="2" data-caption>
+          <div class="player-head">
+            <span class="player-count" data-count></span>
+          </div>
+          <div class="player-media">
+            <div class="player-stage" style="--panel: 1">
+              <video muted loop playsinline preload="metadata"></video>
+              <div class="panel-tags" aria-hidden="true"><span>Input</span><span class="is-post">Ours</span></div>
+            </div>
+          </div>
+          <div class="segments segments-compact" role="group" aria-label="Choose which video to show" style="--seg: 1">
+            <button type="button" data-panel="0" aria-pressed="false">Input</button>
+            <button type="button" data-panel="1" aria-pressed="true">Ours</button>
+          </div>
+          <div class="clip-rail" role="group" aria-label="Live ball clips">
+<button class="clip" type="button" data-src="assets/live/ball/clip_01/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The person lifts the ball and lowers it into the paper bag; the ball disappears into the bag with the hand."><img src="assets/live/ball/clip_01/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/ball/clip_02/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The ball leaves the hand on release and flies out of the frame."><img src="assets/live/ball/clip_02/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/ball/clip_03/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The person throws the ball across the room, and the ball comes back to the hand as it closes for the catch."><img src="assets/live/ball/clip_03/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/ball/clip_04/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The woman passes the beach ball in an arc to the man, who catches it."><img src="assets/live/ball/clip_04/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/ball/clip_05/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The hand pats the beach ball down; the ball drops toward the floor and bounces back up to the hand."><img src="assets/live/ball/clip_05/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/ball/clip_06/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The man passes the basketball in an arc across the room to the woman, who catches it."><img src="assets/live/ball/clip_06/poster.jpg" alt="" loading="lazy"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="demo" id="live-following">
+        <div class="demo-text">
+          <h3>Cat following</h3>
+        </div>
+        <div class="player" data-player data-panels="2" data-caption>
+          <div class="player-head">
+            <span class="player-count" data-count></span>
+          </div>
+          <div class="player-media">
+            <div class="player-stage" style="--panel: 1">
+              <video muted loop playsinline preload="metadata"></video>
+              <div class="panel-tags" aria-hidden="true"><span>Input</span><span class="is-post">Ours</span></div>
+            </div>
+          </div>
+          <div class="segments segments-compact" role="group" aria-label="Choose which video to show" style="--seg: 1">
+            <button type="button" data-panel="0" aria-pressed="false">Input</button>
+            <button type="button" data-panel="1" aria-pressed="true">Ours</button>
+          </div>
+          <div class="clip-rail" role="group" aria-label="Live cat following clips">
+<button class="clip" type="button" data-src="assets/live/cat-following/clip_01/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The white cat starts beside the standing person and walks along the path with them as they cross the frame."><img src="assets/live/cat-following/clip_01/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/cat-following/clip_02/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The cat walks with the person as they cross the plaza and stays near their feet when they stop."><img src="assets/live/cat-following/clip_02/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/cat-following/clip_03/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="As the person walks away down the hallway, the cat gets up from beside the sofa and follows."><img src="assets/live/cat-following/clip_03/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/cat-following/clip_04/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="As the person walks away down the hallway, the cat walks behind them."><img src="assets/live/cat-following/clip_04/poster.jpg" alt="" loading="lazy"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="demo" id="live-punching-bag">
+        <div class="demo-text">
+          <h3>Punching bag</h3>
+        </div>
+        <div class="player" data-player data-panels="2" data-caption>
+          <div class="player-head">
+            <span class="player-count" data-count></span>
+          </div>
+          <div class="player-media">
+            <div class="player-stage" style="--panel: 1">
+              <video muted loop playsinline preload="metadata"></video>
+              <div class="panel-tags" aria-hidden="true"><span>Input</span><span class="is-post">Ours</span></div>
+            </div>
+          </div>
+          <div class="segments segments-compact" role="group" aria-label="Choose which video to show" style="--seg: 1">
+            <button type="button" data-panel="0" aria-pressed="false">Input</button>
+            <button type="button" data-panel="1" aria-pressed="true">Ours</button>
+          </div>
+          <div class="clip-rail" role="group" aria-label="Live punching bag clips">
+<button class="clip" type="button" data-src="assets/live/punching-bag/clip_01/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The hand touches the bag lightly, and the bag&#x27;s surface creases under it without swinging."><img src="assets/live/punching-bag/clip_01/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/punching-bag/clip_02/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The bag hangs within reach before the punch, tilts away when the fist lands, and swings back."><img src="assets/live/punching-bag/clip_02/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/punching-bag/clip_03/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The bag hangs beside the boxer and is pushed back when the punch lands."><img src="assets/live/punching-bag/clip_03/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/punching-bag/clip_04/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The bag swings away after each punch and back toward the boxer."><img src="assets/live/punching-bag/clip_04/poster.jpg" alt="" loading="lazy"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="demo" id="live-zipping">
+        <div class="demo-text">
+          <h3>Garment zipping</h3>
+        </div>
+        <div class="player" data-player data-panels="2" data-caption>
+          <div class="player-head">
+            <span class="player-count" data-count></span>
+          </div>
+          <div class="player-media">
+            <div class="player-stage" style="--panel: 1">
+              <video muted loop playsinline preload="metadata"></video>
+              <div class="panel-tags" aria-hidden="true"><span>Input</span><span class="is-post">Ours</span></div>
+            </div>
+          </div>
+          <div class="segments segments-compact" role="group" aria-label="Choose which video to show" style="--seg: 1">
+            <button type="button" data-panel="0" aria-pressed="false">Input</button>
+            <button type="button" data-panel="1" aria-pressed="true">Ours</button>
+          </div>
+          <div class="clip-rail" role="group" aria-label="Live garment zipping clips">
+<button class="clip" type="button" data-src="assets/live/garment-zipping/clip_01/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The hoodie closes as the hand moves up the chest and opens again as the hand moves back down."><img src="assets/live/garment-zipping/clip_01/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/garment-zipping/clip_02/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The hoodie closes from the waist to the collar as the hand moves up."><img src="assets/live/garment-zipping/clip_02/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/garment-zipping/clip_03/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The hand moves down from the collar, and the jacket opens."><img src="assets/live/garment-zipping/clip_03/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/garment-zipping/clip_04/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The hand moves down from the chest, and the hoodie opens."><img src="assets/live/garment-zipping/clip_04/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/garment-zipping/clip_05/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="As the arms spread apart, the jacket opens, and its two sides follow the hands outward."><img src="assets/live/garment-zipping/clip_05/poster.jpg" alt="" loading="lazy"></button>
+<button class="clip" type="button" data-src="assets/live/garment-zipping/clip_06/compare.mp4" data-w="1256" data-h="360" data-orientation="landscape" data-prompt="The hand moves up, and the hoodie closes."><img src="assets/live/garment-zipping/clip_06/poster.jpg" alt="" loading="lazy"></button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+  </div>
+
+
+  <section class="bibtex" id="bibtex">
+    <h2 class="section-heading">Cite this work</h2>
+    <div class="bibtex-block">
+      <button type="button" class="btn-pill bibtex-copy" id="bibtexCopy">Copy BibTeX</button>
+<pre id="bibtexText">@misc{ke2026rtr,
+  title={Recover, Then Reinforce: Post-Training Distilled World Models for Long-Horizon Interaction},
+  author={Chuyang Ke and Nikhil Vemuri and Kuangxiao Gu and Gabriele Serussi and Kfir Aberman and Noam Malali and Chaim Baskin},
+  year={2026},
+  eprint={2612.09450},
+  archivePrefix={arXiv},
+  primaryClass={cs.CV},
+  url={https://arxiv.org/abs/2612.09450}
+}</pre>
+    </div>
+  </section>
+
+</main>
+
+    <aside class="quick-links" aria-label="Quick links">
+      <div class="quick-links-title">Quick links</div>
+      <div class="quick-links-list">
+        <a data-link="arxiv" aria-disabled="true" title="Coming soon" target="_blank" rel="noopener">arXiv</a>
+        <a href="#bibtex">BibTeX</a>
+      </div>
+    </aside>
+
+</div>
+
+</body>
+</html>
